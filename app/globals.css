@@ -1,5 +1,4 @@
 @import url("https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap");
-@import "tailwindcss";
 
 @font-face {
   font-family: "TsukuhouShogoMin";
@@ -16,7 +15,7 @@
   --green-ok: #52e691;
   --red-ng: #a41413;
   --blue-info: #3caee0;
-  --bg: #050505;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
   --font-mono: "Share Tech Mono", "Lucida Console", monospace;
   --font-title: "Orbitron", Helvetica, sans-serif;
   --font-ja: "TsukuhouShogoMin", "Hiragino Mincho ProN", serif;
@@ -31,9 +30,15 @@ html {
     #0a0500 40px
   );
   min-height: 100vh;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+h1 { font-size: inherit; font-weight: inherit; }
+a { color: inherit; text-decoration: inherit; }
+button, input { font: inherit; letter-spacing: inherit; color: inherit; background-color: transparent; border-radius: 0; }
 
 body {
   margin: 0;
@@ -47,15 +52,6 @@ body {
   50% { opacity: 0; }
 }
 
-@keyframes blink-slow {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 0.15; }
-}
-
-@keyframes glow-pulse {
-  0%, 100% { text-shadow: 0 0 8px var(--amber); }
-  50% { text-shadow: 0 0 24px var(--amber), 0 0 40px #7a4400; }
-}
 
 @keyframes flicker-animation {
   0%   {}
@@ -72,8 +68,6 @@ body {
   animation: flicker-animation 0.25s infinite step-end;
 }
 
-.blink { animation: blink 1s step-end infinite; }
-.blink-slow { animation: blink-slow 2.5s ease-in-out infinite; }
 
 /* ── Page shell ── */
 .magi-main {
