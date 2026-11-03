@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MagiId, MagiResult, PartialResults, Vote } from "@/types/magi";
 
 type Verdict = Vote | "DEADLOCK";
@@ -37,10 +37,35 @@ function rand(digits: number) {
   return String(Math.floor(Math.random() * (max - min + 1)) + min);
 }
 
+export interface DiagramDecor {
+  flickerDelays: Record<MagiId, string>;
+  code: string;
+  ext: string;
+}
+
+export const INITIAL_DIAGRAM_DECOR: DiagramDecor = {
+  flickerDelays: { BALTHASAR: "0ms", CASPER: "0ms", MELCHIOR: "0ms" },
+  code: "473",
+  ext: "STBY",
+};
+
+export function createDiagramDecor(): DiagramDecor {
+  return {
+    flickerDelays: {
+      BALTHASAR: `${Math.floor(Math.random() * 180)}ms`,
+      CASPER: `${Math.floor(Math.random() * 180)}ms`,
+      MELCHIOR: `${Math.floor(Math.random() * 180)}ms`,
+    },
+    code: rand(3),
+    ext: rand(4),
+  };
+}
+
 interface Props {
   partialResults: PartialResults;
   processingUnits: Set<MagiId>;
   finalVerdict: (Vote | "DEADLOCK") | null;
+  decor: DiagramDecor;
 }
 
 const SHAPES: Array<{ id: MagiId; label: string; cls: string }> = [
@@ -49,28 +74,10 @@ const SHAPES: Array<{ id: MagiId; label: string; cls: string }> = [
   { id: "MELCHIOR", label: "MELCHIOR • 1", cls: "wise-melchior" },
 ];
 
-export default function MagiDiagram({ partialResults, processingUnits, finalVerdict }: Props) {
+export default function MagiDiagram({ partialResults, processingUnits, finalVerdict, decor }: Props) {
   const [modalId, setModalId] = useState<MagiId | null>(null);
-  const [flickerDelays, setFlickerDelays] = useState<Record<MagiId, string>>({
-    BALTHASAR: "0ms", CASPER: "0ms", MELCHIOR: "0ms",
-  });
-  const [code, setCode] = useState("473");
-  const [ext, setExt] = useState("STBY");
 
   const isProcessing = processingUnits.size > 0;
-
-  useEffect(() => {
-    if (processingUnits.size === 3) {
-      // 新しい審議が始まった時だけリセット
-      setFlickerDelays({
-        BALTHASAR: `${Math.floor(Math.random() * 180)}ms`,
-        CASPER: `${Math.floor(Math.random() * 180)}ms`,
-        MELCHIOR: `${Math.floor(Math.random() * 180)}ms`,
-      });
-      setCode(rand(3));
-      setExt(rand(4));
-    }
-  }, [processingUnits.size]);
 
   const modalResult: MagiResult | null = modalId ? (partialResults[modalId] ?? null) : null;
 
@@ -83,10 +90,10 @@ export default function MagiDiagram({ partialResults, processingUnits, finalVerd
 
         {/* System status */}
         <div className="magi-sys-status">
-          <div>CODE:{code}</div>
+          <div>CODE:{decor.code}</div>
           <div className="magi-sys-status-inner">
             <div>FILE:MAGI_SYS</div>
-            <div>EXT:{ext}</div>
+            <div>EXT:{decor.ext}</div>
             <div>EX_MODE:OFF</div>
             <div>PRIORITY:AAA</div>
           </div>
@@ -137,7 +144,7 @@ export default function MagiDiagram({ partialResults, processingUnits, finalVerd
                 className={`wise-inner${processing ? " flicker-fast" : ""}`}
                 style={{
                   "--wise-bg": bg,
-                  animationDelay: processing ? flickerDelays[id] : "0ms",
+                  animationDelay: processing ? decor.flickerDelays[id] : "0ms",
                 } as React.CSSProperties}
               >
                 {label}
