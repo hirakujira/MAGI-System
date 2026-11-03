@@ -75,11 +75,9 @@ export default function BootSequence({ onComplete }: { onComplete: () => void })
       <div className="boot-scan" aria-hidden="true" />
       <SystemHeader />
       <div className="boot-content">
-        <div className="boot-title">
         <div className="boot-eyebrow">SUPERCOMPUTER // 三賢人システム</div>
         <h1 className={`boot-heading${ready ? "" : " boot-heading-start"}`}>{ready ? "同期完了" : "システム起動"}</h1>
         <div className="boot-subtitle">{ready ? "全システム同期完了" : "起動シーケンス実行中"}</div>
-        </div>
         <svg className="boot-diagram" viewBox="0 0 640 340" aria-label="MAGI units initializing">
           <g className="boot-guides"><path d="M0 170H640 M320 0V340" /><circle cx="320" cy="175" r="155" /></g>
           <g className={`boot-connections${stage >= 3 ? " boot-online" : ""}`}>

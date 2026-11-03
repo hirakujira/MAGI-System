@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { siteDescription, siteTitle, siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -10,8 +10,6 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: siteTitle,
-    description: siteDescription,
     url: "/",
     siteName: "MAGI SYSTEM",
     type: "website",
@@ -24,17 +22,10 @@ export const metadata: Metadata = {
       },
     ],
   },
+  // Next.js fills the remaining Open Graph and Twitter fields from the fields above.
   twitter: {
     card: "summary_large_image",
-    title: siteTitle,
-    description: siteDescription,
-    images: ["/og-image.png"],
   },
-};
-
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
 };
 
 export default function RootLayout({
