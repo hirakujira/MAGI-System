@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import Anthropic from "@anthropic-ai/sdk";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { MagiId, MagiModelInfo, Vote } from "@/types/magi";
 import { MELCHIOR_PROMPT, BALTHASAR_PROMPT, CASPER_PROMPT } from "./prompts";
 
@@ -22,6 +22,12 @@ function getGoogleThinkingLevel(): "low" | "medium" | "high" {
   const level = process.env.GOOGLE_THINKING_LEVEL;
   return level === "medium" || level === "high" ? level : "low";
 }
+
+const GOOGLE_THINKING_LEVELS = {
+  low: ThinkingLevel.LOW,
+  medium: ThinkingLevel.MEDIUM,
+  high: ThinkingLevel.HIGH,
+} as const;
 
 function getAnthropicEffort(): "low" | "medium" | "high" {
   const effort = process.env.ANTHROPIC_EFFORT;
@@ -66,20 +72,15 @@ export async function queryMelchior(topic: string): Promise<{ reasoning: string;
 export async function queryBalthasar(topic: string): Promise<{ reasoning: string; vote: Vote; isCritical: boolean }> {
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
   const { model, reasoningLevel } = getMagiModelInfo("BALTHASAR");
-  const request: Parameters<typeof client.messages.create>[0] & {
-    stream: false;
-    output_config?: { effort: "low" | "medium" | "high" };
-  } = {
+  const response = await client.messages.create({
     model,
     max_tokens: 1024,
-    stream: false,
     system: BALTHASAR_PROMPT,
     messages: [{ role: "user", content: topic }],
     ...(reasoningLevel !== "default"
       ? { output_config: { effort: reasoningLevel } }
       : {}),
-  };
-  const response = await client.messages.create(request);
+  });
   if (response.stop_reason === "max_tokens") {
     throw new Error("Claude response was truncated at max_tokens");
   }
@@ -88,16 +89,15 @@ export async function queryBalthasar(topic: string): Promise<{ reasoning: string
 }
 
 export async function queryCasper(topic: string): Promise<{ reasoning: string; vote: Vote; isCritical: boolean }> {
-  const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY ?? "");
-  const { model: modelName } = getMagiModelInfo("CASPER");
-  const model = genAI.getGenerativeModel({
-    model: modelName,
-    systemInstruction: CASPER_PROMPT,
-  });
-  const result = await model.generateContent({
+  const ai = new GoogleGenAI({ apiKey: process.env.GOOGLE_API_KEY });
+  const { model } = getMagiModelInfo("CASPER");
+  const response = await ai.models.generateContent({
+    model,
     contents: [{ role: "user", parts: [{ text: topic }] }],
-    generationConfig: { thinkingConfig: { thinkingLevel: getGoogleThinkingLevel() } } as object,
+    config: {
+      systemInstruction: CASPER_PROMPT,
+      thinkingConfig: { thinkingLevel: GOOGLE_THINKING_LEVELS[getGoogleThinkingLevel()] },
+    },
   });
-  const text = result.response.text();
-  return parseVoteResponse(text);
+  return parseVoteResponse(response.text ?? "");
 }
