@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import BootSequence from "@/components/BootSequence";
-import MagiDiagram, { createDiagramDecor, INITIAL_DIAGRAM_DECOR } from "@/components/MagiDiagram";
+import MagiDiagram, { createDiagramDecor, type DiagramDecor } from "@/components/MagiDiagram";
 import DeliberationInput from "@/components/DeliberationInput";
 import IntroModal from "@/components/IntroModal";
 import { SystemHeader, SystemFooter } from "@/components/SystemChrome";
@@ -40,7 +40,7 @@ export default function Home() {
   const [topic, setTopic] = useState("");
   const [processingUnits, setProcessingUnits] = useState<Set<MagiId>>(new Set());
   const [partialResults, setPartialResults] = useState<PartialResults>({});
-  const [diagramDecor, setDiagramDecor] = useState(INITIAL_DIAGRAM_DECOR);
+  const [diagramDecor, setDiagramDecor] = useState<DiagramDecor | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const isProcessing = processingUnits.size > 0;

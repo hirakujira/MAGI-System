@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { MagiId, MagiResult, PartialResults, Vote } from "@/types/magi";
 
 type Verdict = Vote | "DEADLOCK";
@@ -43,11 +43,15 @@ export interface DiagramDecor {
   ext: string;
 }
 
-export const INITIAL_DIAGRAM_DECOR: DiagramDecor = {
-  flickerDelays: { BALTHASAR: "0ms", CASPER: "0ms", MELCHIOR: "0ms" },
-  code: "473",
-  ext: "STBY",
-};
+let cachedStandbyCode: string | undefined;
+
+// Picked once per page load on the client; the server renders a placeholder so hydration stays consistent.
+function getStandbyCode() {
+  cachedStandbyCode ??= rand(3);
+  return cachedStandbyCode;
+}
+
+const subscribeNoop = () => () => {};
 
 export function createDiagramDecor(): DiagramDecor {
   return {
@@ -65,7 +69,7 @@ interface Props {
   partialResults: PartialResults;
   processingUnits: Set<MagiId>;
   finalVerdict: (Vote | "DEADLOCK") | null;
-  decor: DiagramDecor;
+  decor: DiagramDecor | null;
 }
 
 const SHAPES: Array<{ id: MagiId; label: string; cls: string }> = [
@@ -76,6 +80,7 @@ const SHAPES: Array<{ id: MagiId; label: string; cls: string }> = [
 
 export default function MagiDiagram({ partialResults, processingUnits, finalVerdict, decor }: Props) {
   const [modalId, setModalId] = useState<MagiId | null>(null);
+  const standbyCode = useSyncExternalStore(subscribeNoop, getStandbyCode, () => "---");
 
   const isProcessing = processingUnits.size > 0;
 
@@ -90,10 +95,10 @@ export default function MagiDiagram({ partialResults, processingUnits, finalVerd
 
         {/* System status */}
         <div className="magi-sys-status">
-          <div>CODE:{decor.code}</div>
+          <div>CODE:{decor?.code ?? standbyCode}</div>
           <div className="magi-sys-status-inner">
             <div>FILE:MAGI_SYS</div>
-            <div>EXT:{decor.ext}</div>
+            <div>EXT:{decor?.ext ?? "STBY"}</div>
             <div>EX_MODE:OFF</div>
             <div>PRIORITY:AAA</div>
           </div>
@@ -144,7 +149,7 @@ export default function MagiDiagram({ partialResults, processingUnits, finalVerd
                 className={`wise-inner${processing ? " flicker-fast" : ""}`}
                 style={{
                   "--wise-bg": bg,
-                  animationDelay: processing ? decor.flickerDelays[id] : "0ms",
+                  animationDelay: processing && decor ? decor.flickerDelays[id] : "0ms",
                 } as React.CSSProperties}
               >
                 {label}
