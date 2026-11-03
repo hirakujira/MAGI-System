@@ -1,9 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { MagiId, MagiResult, PartialResults, Vote } from "@/types/magi";
-
-type Verdict = Vote | "DEADLOCK";
+import { MagiId, PartialResults, Verdict } from "@/types/magi";
 
 const COLORS: Record<Verdict, string> = {
   APPROVE: "var(--green-ok)",
@@ -18,18 +16,6 @@ const VERDICT_TEXT: Record<Verdict, string> = {
   ABSTAIN: "棄 権",
   DEADLOCK: "膠 着",
 };
-
-function voteBackground(vote: Vote | null): string {
-  return COLORS[vote ?? "ABSTAIN"];
-}
-
-function verdictText(verdict: Verdict): string {
-  return VERDICT_TEXT[verdict];
-}
-
-function verdictColor(verdict: Verdict): string {
-  return COLORS[verdict];
-}
 
 function rand(digits: number) {
   const min = 10 ** (digits - 1);
@@ -54,12 +40,9 @@ function getStandbyCode() {
 const subscribeNoop = () => () => {};
 
 export function createDiagramDecor(): DiagramDecor {
+  const delay = () => `${Math.floor(Math.random() * 180)}ms`;
   return {
-    flickerDelays: {
-      BALTHASAR: `${Math.floor(Math.random() * 180)}ms`,
-      CASPER: `${Math.floor(Math.random() * 180)}ms`,
-      MELCHIOR: `${Math.floor(Math.random() * 180)}ms`,
-    },
+    flickerDelays: { BALTHASAR: delay(), CASPER: delay(), MELCHIOR: delay() },
     code: rand(3),
     ext: rand(4),
   };
@@ -68,7 +51,7 @@ export function createDiagramDecor(): DiagramDecor {
 interface Props {
   partialResults: PartialResults;
   processingUnits: Set<MagiId>;
-  finalVerdict: (Vote | "DEADLOCK") | null;
+  finalVerdict: Verdict | null;
   decor: DiagramDecor | null;
 }
 
@@ -83,8 +66,8 @@ export default function MagiDiagram({ partialResults, processingUnits, finalVerd
   const standbyCode = useSyncExternalStore(subscribeNoop, getStandbyCode, () => "---");
 
   const isProcessing = processingUnits.size > 0;
-
-  const modalResult: MagiResult | null = modalId ? (partialResults[modalId] ?? null) : null;
+  const verdictColor = isProcessing ? "#f7ca62" : finalVerdict ? COLORS[finalVerdict] : "#3caee0";
+  const modalResult = modalId ? partialResults[modalId] : undefined;
 
   return (
     <>
@@ -104,40 +87,28 @@ export default function MagiDiagram({ partialResults, processingUnits, finalVerd
           </div>
         </div>
 
-        {/* Verdict badge */}
-        <div
-          className={`magi-verdict${isProcessing ? " flicker" : ""}`}
-          style={{
-            color: isProcessing ? "#f7ca62" : finalVerdict ? verdictColor(finalVerdict) : "#3caee0",
-            borderColor: isProcessing ? "#f7ca62" : finalVerdict ? verdictColor(finalVerdict) : "#3caee0",
-          }}
-        >
+        {/* Verdict badge; its border uses currentColor */}
+        <div className={`magi-verdict${isProcessing ? " flicker" : ""}`} style={{ color: verdictColor }}>
           <div className="magi-verdict-inner">
-            {isProcessing ? "審議中" : finalVerdict ? verdictText(finalVerdict) : "情 報"}
+            {isProcessing ? "審議中" : finalVerdict ? VERDICT_TEXT[finalVerdict] : "情 報"}
           </div>
         </div>
 
         {/* Decorative headers */}
-        <div className="magi-header-deco left">
-          <div className="magi-header-deco-bar" />
-          <div className="magi-header-deco-bar" />
-          <span>提 訴</span>
-          <div className="magi-header-deco-bar" />
-          <div className="magi-header-deco-bar" />
-        </div>
-        <div className="magi-header-deco right">
-          <div className="magi-header-deco-bar" />
-          <div className="magi-header-deco-bar" />
-          <span>決 議</span>
-          <div className="magi-header-deco-bar" />
-          <div className="magi-header-deco-bar" />
-        </div>
+        {([["left", "提 訴"], ["right", "決 議"]] as const).map(([side, label]) => (
+          <div key={side} className={`magi-header-deco ${side}`}>
+            <div className="magi-header-deco-bar" />
+            <div className="magi-header-deco-bar" />
+            <span>{label}</span>
+            <div className="magi-header-deco-bar" />
+            <div className="magi-header-deco-bar" />
+          </div>
+        ))}
 
         {/* Three MAGI units */}
         {SHAPES.map(({ id, label, cls }) => {
           const result = partialResults[id];
           const processing = processingUnits.has(id);
-          const bg = voteBackground(result?.vote ?? null);
           return (
             <div
               key={id}
@@ -148,7 +119,7 @@ export default function MagiDiagram({ partialResults, processingUnits, finalVerd
               <div
                 className={`wise-inner${processing ? " flicker-fast" : ""}`}
                 style={{
-                  "--wise-bg": bg,
+                  "--wise-bg": COLORS[result?.vote ?? "ABSTAIN"],
                   animationDelay: processing && decor ? decor.flickerDelays[id] : "0ms",
                 } as React.CSSProperties}
               >
@@ -167,7 +138,7 @@ export default function MagiDiagram({ partialResults, processingUnits, finalVerd
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <span className="modal-title">
-                <span>{modalResult.id} • {modalResult.number}</span>
+                <span>{SHAPES.find((s) => s.id === modalResult.id)?.label}</span>
                 <span className="modal-model-info">
                   MODEL: {modalResult.model} • REASONING: {modalResult.reasoningLevel}
                 </span>
@@ -178,14 +149,8 @@ export default function MagiDiagram({ partialResults, processingUnits, finalVerd
               {modalResult.isCritical && (
                 <div className="modal-critical">⚠ CRITICAL MATTER — 重大議題</div>
               )}
-              <div
-                className="modal-vote"
-                style={{
-                  color: voteBackground(modalResult.vote),
-                  borderColor: voteBackground(modalResult.vote),
-                }}
-              >
-                {verdictText(modalResult.vote)}
+              <div className="modal-vote" style={{ color: COLORS[modalResult.vote] }}>
+                {VERDICT_TEXT[modalResult.vote]}
               </div>
               <p className="modal-reasoning">{modalResult.reasoning}</p>
               {modalResult.error && (

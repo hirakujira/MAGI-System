@@ -1,5 +1,7 @@
 export type Vote = "APPROVE" | "REJECT" | "ABSTAIN";
 
+export type Verdict = Vote | "DEADLOCK";
+
 export type MagiId = "MELCHIOR" | "BALTHASAR" | "CASPER";
 
 export type ReasoningLevel = "low" | "medium" | "high" | "default";
@@ -11,7 +13,6 @@ export interface MagiModelInfo {
 
 export interface MagiResult {
   id: MagiId;
-  number: 1 | 2 | 3;
   model: string;
   reasoningLevel: ReasoningLevel;
   reasoning: string;

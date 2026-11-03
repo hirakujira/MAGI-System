@@ -6,17 +6,12 @@ import MagiDiagram, { createDiagramDecor, type DiagramDecor } from "@/components
 import DeliberationInput from "@/components/DeliberationInput";
 import IntroModal from "@/components/IntroModal";
 import { SystemHeader, SystemFooter } from "@/components/SystemChrome";
-import { MagiId, MagiResult, PartialResults, Vote } from "@/types/magi";
-import { deliberateMelchior, deliberateBalthasar, deliberateCasper } from "@/app/actions";
+import { MagiId, MagiResult, PartialResults, Verdict } from "@/types/magi";
+import { deliberate } from "@/app/actions";
 
 const UNITS: MagiId[] = ["MELCHIOR", "BALTHASAR", "CASPER"];
-const ACTIONS = {
-  MELCHIOR: deliberateMelchior,
-  BALTHASAR: deliberateBalthasar,
-  CASPER: deliberateCasper,
-} satisfies Record<MagiId, (topic: string) => Promise<MagiResult>>;
 
-function computeVerdict(results: PartialResults): (Vote | "DEADLOCK") | null {
+function computeVerdict(results: PartialResults): Verdict | null {
   const all = UNITS.map((u) => results[u]).filter(Boolean) as MagiResult[];
   if (all.length !== UNITS.length) return null;
 
@@ -56,7 +51,7 @@ export default function Home() {
 
     const runUnit = async (unit: MagiId) => {
       try {
-        const result = await ACTIONS[unit](topic);
+        const result = await deliberate(topic, unit);
         setPartialResults((prev) => ({ ...prev, [unit]: result }));
       } catch {
         setError("Connection lost");

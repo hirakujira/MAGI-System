@@ -1,39 +1,23 @@
 "use server";
 
 import { getMagiModelInfo, queryMelchior, queryBalthasar, queryCasper } from "@/lib/ai-clients";
-import { MagiResult } from "@/types/magi";
+import { MagiId, MagiResult } from "@/types/magi";
 
-type MagiAnswer = Pick<MagiResult, "reasoning" | "vote" | "isCritical">;
+const QUERIES = { MELCHIOR: queryMelchior, BALTHASAR: queryBalthasar, CASPER: queryCasper };
 
-async function deliberate(
-  topic: string,
-  id: MagiResult["id"],
-  number: MagiResult["number"],
-  query: (topic: string) => Promise<MagiAnswer>,
-): Promise<MagiResult> {
+export async function deliberate(topic: string, id: MagiId): Promise<MagiResult> {
+  // Server action arguments come straight from the client.
+  if (!Object.hasOwn(QUERIES, id)) throw new Error(`Unknown MAGI unit: ${id}`);
   const modelInfo = getMagiModelInfo(id);
   try {
-    return { id, number, ...modelInfo, ...await query(topic) };
+    return { id, ...modelInfo, ...await QUERIES[id](topic) };
   } catch (err) {
     return {
       id,
-      number,
       ...modelInfo,
       reasoning: "SYSTEM ERROR: Connection lost",
       vote: "ABSTAIN",
       error: String(err),
     };
   }
-}
-
-export async function deliberateMelchior(topic: string): Promise<MagiResult> {
-  return deliberate(topic, "MELCHIOR", 1, queryMelchior);
-}
-
-export async function deliberateBalthasar(topic: string): Promise<MagiResult> {
-  return deliberate(topic, "BALTHASAR", 2, queryBalthasar);
-}
-
-export async function deliberateCasper(topic: string): Promise<MagiResult> {
-  return deliberate(topic, "CASPER", 3, queryCasper);
 }
