@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
+import { useLang } from "@/lib/lang";
 
 interface Lang {
   units: [string, string, string];
@@ -62,16 +63,7 @@ export default function IntroModal({ onClose }: Props) {
   useEffect(() => {
     confirm.current?.focus({ preventScroll: true });
   }, []);
-  const lang = useSyncExternalStore(
-    () => () => {},
-    () => {
-      const code = navigator.language || "";
-      if (code.startsWith("zh")) return LANGS.zh;
-      if (code.startsWith("ja")) return LANGS.ja;
-      return LANGS.en;
-    },
-    () => LANGS.en,
-  );
+  const lang = LANGS[useLang()];
 
   return (
     <div className="modal-overlay">

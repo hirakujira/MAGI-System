@@ -1,14 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useLang } from "@/lib/lang";
 
 const PLACEHOLDERS: Record<string, string> = {
   zh: "輸入議題，按 Enter 送出...",
   ja: "議題を入力して Enter キーで送信...",
   en: "type question and press Enter...",
 };
-
-
 
 interface DeliberationInputProps {
   topic: string;
@@ -23,16 +21,7 @@ export default function DeliberationInput({
   onSubmit,
   isProcessing,
 }: DeliberationInputProps) {
-  const placeholder = useSyncExternalStore(
-    () => () => {},
-    () => {
-      const code = navigator.language || "";
-      if (code.startsWith("zh")) return PLACEHOLDERS.zh;
-      if (code.startsWith("ja")) return PLACEHOLDERS.ja;
-      return PLACEHOLDERS.en;
-    },
-    () => PLACEHOLDERS.en,
-  );
+  const placeholder = PLACEHOLDERS[useLang()];
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !isProcessing && topic.trim()) {
